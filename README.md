@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icon.png" alt="GodotRedis Logo" width="160" />
+</p>
+
 # GodotRedis — Native Redis GDExtension for Godot 4
 
 > 🌐 **English** | [Türkçe](READMETR.md)
