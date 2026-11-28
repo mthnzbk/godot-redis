@@ -1,41 +1,43 @@
-# GodotRedis — Godot 4 İçin Native Redis GDExtension
+# GodotRedis — Native Redis GDExtension for Godot 4
 
-**GodotRedis**, Godot 4 (4.2+) projelerinde **GDScript** üzerinden yüksek performanslı ve düşük gecikmeli Redis erişimi sağlayan native bir **GDExtension** eklentisidir.
+> 🌐 **English** | [Türkçe](READMETR.md)
 
-C++17, resmi **`godot-cpp`** bağlayıcıları ve statik olarak gömülü resmi **`hiredis`** C istemcisi üzerine inşa edilmiştir.
+**GodotRedis** is a high-performance, low-latency native **GDExtension** plugin that brings full Redis support to **Godot 4 (4.2+)** projects directly from **GDScript**.
+
+It is built with **C++17**, official **`godot-cpp`** bindings, and the statically linked official **`hiredis`** C client library.
 
 ---
 
-## Neden Bu Mimari? (C++17 + `godot-cpp` + Statik `hiredis`)
+## Why This Architecture? (C++17 + `godot-cpp` + Static `hiredis`)
 
-| Kriter | Pure GDScript İstemci | **GodotRedis (C++17 + `hiredis`)** |
+| Criteria | Pure GDScript Client | **GodotRedis (C++17 + `hiredis`)** |
 | :--- | :--- | :--- |
-| **Performans & Gecikme** | Yorumlanan GDScript TCP ayrıştırma yükü | Native C/C++ RESP2/RESP3 ayrıştırıcı |
-| **Ek Bağımlılık (DLL/SO)** | Yok | **Yok** (`hiredis` statik bağlanır; tek kütüphane dosyası) |
-| **Binary Güvenliği** | Manuel buffer yönetimi gerektirir | `%100` binary-safe (`PackedByteArray`, NUL bayt destekli) |
-| **Ana Thread Bloklama** | Senkron çağrılar kare hızını düşürür | Arka plan iş parçacığı ile **`await` destekli Async API** |
-| **Pub/Sub** | `_process` içinde manuel soket yoklaması | Adanmış dinleyici thread + **Godot sinyalleri** |
-| **Bağlantı Havuzu** | Manuel yazılmalı | Dahili thread-safe **`RedisPool`** |
-| **Pipeline & Transaction** | Sınırlı | Tek gidiş-dönüş **`RedisPipeline` + `MULTI/EXEC`** |
+| **Performance & Latency** | Interpreted GDScript TCP parsing overhead | Native C/C++ RESP2/RESP3 parser |
+| **External Dependencies (DLL/SO)** | None | **None** (`hiredis` is statically linked into a single binary) |
+| **Binary Safety** | Requires manual buffer handling | **100% binary-safe** (`PackedByteArray`, embedded NUL byte safe) |
+| **Main-Thread Blocking** | Synchronous calls cause frame drops | Background worker thread with **`await`-ready Async API** |
+| **Pub/Sub** | Manual socket polling in `_process` | Dedicated listener thread + **Godot signals** |
+| **Connection Pooling** | Must be built manually | Built-in thread-safe **`RedisPool`** |
+| **Pipeline & Transactions** | Limited | Single round-trip **`RedisPipeline` + `MULTI/EXEC`** |
 
 ---
 
-## Temel Özellikler
+## Key Features
 
-* **6 GDScript Sınıfı:**
-  * `RedisClient` — Tam kapsamlı senkron ve asenkron Redis istemcisi, otomatik yeniden bağlanma (`auto_reconnect`), URL bağlantısı (`redis://` / `rediss://`), ACL auth, JSON ve Binary yardımcı metotları.
-  * `RedisResult` — Tip güvenli yanıt nesnesi (`ok`, `is_nil()`, `as_string()`, `as_int()`, `as_float()`, `as_bool()`, `as_array()`, `as_dict()`, `as_bytes()`).
-  * `RedisFuture` — Arka plan sorguları için `await future.completed` ile beklenen asenkron sonuç nesnesi.
-  * `RedisPipeline` — Komutları tek ağ paketinde toplu çalıştırma ve atomik `MULTI/EXEC` transaction desteği.
-  * `RedisPool` — Çok oyunculu / adanmış sunucu (dedicated server) senaryoları için thread-safe bağlantı havuzu ve paralel `execute_async()`.
-  * `RedisSubscriber` — Arka plan thread üzerinde çalışan, Godot ana thread'ine güvenli sinyal (`message_received`, `pmessage_received`) yayan gerçek zamanlı Pub/Sub istemcisi.
-* **Tüm Redis Veri Yapıları:** Strings, Sayısal Sayaçlar (`INCR`/`DECR`), TTL/Expire, Hashes, Lists, Sets, Sorted Sets (Liderlik Tabloları), Pub/Sub ve herhangi bir Redis/modül komutu için genel `command([...])` metodu (Streams, Lua `EVAL`, RedisJSON, RediSearch vb.).
-* **Çapraz Platform:** Windows (`x86_64`, `arm64`), Linux (`x86_64`, `arm64`), macOS (Universal `arm64`/`x86_64`), Android (`arm64`). Windows'ta `WSAStartup` / `WSACleanup` otomatik yönetilir.
-* **Opsiyonel TLS/SSL:** `-DGODOT_REDIS_ENABLE_SSL=ON` ile `rediss://` (hiredis_ssl + OpenSSL) desteği.
+* **6 GDScript-Ready Classes:**
+  * `RedisClient` — Full-featured synchronous and asynchronous Redis client with auto-reconnect (`auto_reconnect`), URL connections (`redis://` / `rediss://`), Redis 6+ ACL auth, and built-in JSON & Binary helpers.
+  * `RedisResult` — Type-safe reply wrapper (`ok`, `is_nil()`, `as_string()`, `as_int()`, `as_float()`, `as_bool()`, `as_array()`, `as_dict()`, `as_bytes()`).
+  * `RedisFuture` — Race-free awaitable async handle (`await future.completed`) marshaled onto Godot's main thread.
+  * `RedisPipeline` — Batch multiple commands in a single network round-trip with optional atomic `MULTI/EXEC` transactions.
+  * `RedisPool` — Thread-safe bounded connection pool for dedicated servers and multiplayer backends with parallel `execute_async()`.
+  * `RedisSubscriber` — Real-time Pub/Sub client running on a dedicated background thread, emitting Godot signals (`message_received`, `pmessage_received`, `subscribed`, `disconnected`) safely on the main thread.
+* **Complete Redis Data Structure Support:** Strings, Numeric Counters (`INCR`/`DECR`), TTL/Expire, Hashes, Lists, Sets, Sorted Sets (Leaderboards), Pub/Sub, plus a generic binary-safe `command([...])` escape hatch for **any** Redis or module command (Streams, Lua `EVAL`, RedisJSON, RediSearch, etc.).
+* **Cross-Platform:** Windows (`x86_64`, `arm64`), Linux (`x86_64`, `arm64`), macOS (Universal `arm64`/`x86_64`), and Android (`arm64`). Automatically manages `WSAStartup` / `WSACleanup` on Windows.
+* **Optional TLS/SSL:** Compile with `-DGODOT_REDIS_ENABLE_SSL=ON` for `rediss://` support via `hiredis_ssl` + OpenSSL.
 
 ---
 
-## Hızlı Başlangıç (GDScript)
+## Quick Start (GDScript)
 
 ```gdscript
 extends Node
@@ -45,29 +47,29 @@ var redis: RedisClient
 func _ready() -> void:
 	redis = RedisClient.new()
 	if not redis.connect_to_host("127.0.0.1", 6379):
-		push_error("Redis bağlantısı başarısız: " + redis.get_last_error())
+		push_error("Redis connection failed: " + redis.get_last_error())
 		return
 
-	# 1. Temel Key-Value ve TTL (60 saniye)
-	redis.set_value("server:motd", "Sunucuya hoş geldiniz!", 60)
+	# 1. Basic Key-Value with TTL (60 seconds)
+	redis.set_value("server:motd", "Welcome to the server!", 60)
 	var motd: RedisResult = redis.get_value("server:motd")
 	if motd.ok and not motd.is_nil():
 		print("MOTD: ", motd.as_string())
 
-	# 2. JSON nesnesi kaydetme / okuma
+	# 2. Save / Load JSON objects
 	redis.set_json("player:101", { "name": "Kaan", "level": 12, "gold": 850 }, 300)
 	var player: Dictionary = redis.get_json("player:101", {})
-	print("Oyuncu: ", player)
+	print("Player: ", player)
 
-	# 3. Ana thread'i bloklamadan asenkron okuma (await)
+	# 3. Non-blocking async read without freezing the main thread (await)
 	var res: RedisResult = await redis.get_value_async("server:motd").completed
-	print("Async okuma: ", res.as_string())
+	print("Async read: ", res.as_string())
 
-	# 4. Liderlik tablosu (Sorted Set)
+	# 4. Leaderboard (Sorted Set)
 	redis.zadd("leaderboard:global", 1500.0, "Kaan")
 	redis.zadd("leaderboard:global", 2300.0, "Elif")
 	var top: RedisResult = await redis.zrevrange_async("leaderboard:global", 0, 9, true).completed
-	print("En iyi oyuncular: ", top.as_dict())
+	print("Top players: ", top.as_dict())
 
 func _exit_tree() -> void:
 	if redis:
@@ -76,27 +78,27 @@ func _exit_tree() -> void:
 
 ---
 
-## Derleme (Build)
+## Building from Source
 
-### Gereksinimler
-* **CMake 3.22+** (önerilen) veya **SCons 4+**
-* **C++17 uyumlu derleyici:**
-  * Windows: Visual Studio 2022+ (MSVC) veya MinGW-w64
-  * Linux: GCC 10+ veya Clang 12+
+### Requirements
+* **CMake 3.22+** (recommended) or **SCons 4+**
+* **C++17 compatible compiler:**
+  * Windows: Visual Studio 2022+ (MSVC) or MinGW-w64
+  * Linux: GCC 10+ or Clang 12+
   * macOS: Xcode Command Line Tools
-* **Python 3.8+** (`godot-cpp` binding üretimi için)
-* **Git** (`FetchContent` ile `godot-cpp` ve `hiredis` otomatik indirmesi için)
+* **Python 3.8+** (required by `godot-cpp` binding generation)
+* **Git** (for automatic `FetchContent` retrieval of `godot-cpp` and `hiredis`)
 
-### Seçenek A: CMake ile Tek Komutta Derleme (Önerilen)
+### Option A: One-Command CMake Build (Recommended)
 
-`CMakeLists.txt`, yerel `thirdparty/` klasörü yoksa `godot-cpp` ve `hiredis` bağımlılıklarını otomatik olarak indirir (`FetchContent`) ve derlenen çıktıyı hem `addons/godot_redis/bin/` hem de `demo/addons/godot_redis/bin/` klasörüne kopyalar.
+`CMakeLists.txt` automatically downloads `godot-cpp` and `hiredis` via `FetchContent` if `thirdparty/` is not present, statically links `hiredis`, and copies the compiled library into both `addons/godot_redis/bin/` and `demo/addons/godot_redis/bin/`.
 
 #### Windows (Visual Studio / MSVC)
 ```powershell
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug -DGODOTCPP_TARGET=template_debug
 cmake --build build --config Debug --parallel
 ```
-Release (export) sürümü için:
+For Release (export) builds:
 ```powershell
 cmake -B build-release -S . -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release
 cmake --build build-release --config Release --parallel
@@ -117,9 +119,9 @@ cmake --preset macos-debug && cmake --build --preset macos-debug
 cmake --preset macos-release && cmake --build --preset macos-release
 ```
 
-#### Farklı Godot Sürümü veya TLS/SSL İle Derleme
+#### Custom Godot Branch or TLS/SSL Support
 ```bash
-# Godot 4.4 / 4.5 branch seçimi ve TLS/SSL aktif etme (OpenSSL kurulu olmalıdır)
+# Select godot-cpp 4.4 / 4.5 branch and enable TLS/SSL (requires OpenSSL dev libraries)
 cmake -B build -S . \
   -DGODOT_CPP_BRANCH=4.4 \
   -DGODOT_REDIS_ENABLE_SSL=ON \
@@ -127,7 +129,7 @@ cmake -B build -S . \
 cmake --build build --parallel
 ```
 
-### Seçenek B: SCons ile Derleme (Alternatif)
+### Option B: SCons Build (Alternative)
 
 ```bash
 git clone -b 4.3 https://github.com/godotengine/godot-cpp.git thirdparty/godot-cpp
@@ -139,59 +141,64 @@ scons platform=windows target=template_release
 
 ---
 
-## Godot Projesine Kurulum
+## Installation in Your Godot Project
 
-1. Derleme sonrasında `addons/godot_redis/` klasörünü kendi Godot 4 projenizin `res://addons/godot_redis/` dizinine kopyalayın.
-2. Godot Editor'ü açın (veya yeniden başlatın): **Project → Project Settings → Plugins → GodotRedis → Enable**.
-3. GDScript içerisinde `RedisClient`, `RedisPool`, `RedisSubscriber`, `RedisPipeline`, `RedisResult` ve `RedisFuture` sınıfları otomatik tamamlama ile doğrudan kullanılabilir hale gelir.
+1. Download the prebuilt release zip from [GitHub Releases](https://github.com/mthnzbk/godot-redis/releases) (or build from source) and copy `addons/godot_redis/` into your Godot 4 project at `res://addons/godot_redis/`.
+2. Open (or reload) Godot Editor and go to **Project → Project Settings → Plugins → GodotRedis → Enable**.
+3. `RedisClient`, `RedisPool`, `RedisSubscriber`, `RedisPipeline`, `RedisResult`, and `RedisFuture` are immediately available in GDScript with full autocomplete.
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```text
 GodotRedis/
-├── CMakeLists.txt                     # Ana CMake derleme yapılandırması (FetchContent + statik hiredis)
-├── CMakePresets.json                  # Windows / Linux / macOS hazır derleme preset'leri
-├── SConstruct                         # Alternatif SCons derleme betiği
-├── src/                               # C++17 GDExtension kaynak kodları
-│   ├── register_types.{h,cpp}         # GDExtension giriş noktası + Windows Winsock başlatıcı
-│   ├── redis_utils.{h,cpp}            # URL ayrıştırıcı, binary argv buffer, RESP2/RESP3 çevirici
-│   ├── redis_result.{h,cpp}           # RedisResult sınıfı
-│   ├── redis_future.{h,cpp}           # Awaitable RedisFuture sınıfı
+├── CMakeLists.txt                     # Primary CMake build config (FetchContent + static hiredis)
+├── CMakePresets.json                  # Ready-to-use Windows / Linux / macOS presets
+├── SConstruct                         # Optional SCons build script
+├── README.md                          # English README
+├── READMETR.md                        # Turkish README
+├── src/                               # C++17 GDExtension source code
+│   ├── register_types.{h,cpp}         # GDExtension entry point + Windows Winsock initializer
+│   ├── redis_utils.{h,cpp}            # URL parser, binary argv buffer, RESP2/RESP3 converter
+│   ├── redis_result.{h,cpp}           # RedisResult class
+│   ├── redis_future.{h,cpp}           # Awaitable RedisFuture class
 │   ├── redis_pipeline.{h,cpp}         # RedisPipeline (Batch & MULTI/EXEC)
-│   ├── redis_client.{h,cpp}           # RedisClient (Sync + Async ana istemci)
-│   ├── redis_pool.{h,cpp}             # RedisPool (Thread-safe bağlantı havuzu)
-│   └── redis_subscriber.{h,cpp}       # RedisSubscriber (Thread'li Pub/Sub dinleyici)
-├── addons/godot_redis/                # Godot projesine kopyalanacak hazır eklenti klasörü
-│   ├── godot_redis.gdextension        # Çapraz platform kütüphane bildirim dosyası
-│   ├── plugin.cfg                     # Eklenti meta verisi
-│   └── plugin.gd                      # Editor eklenti betiği
-├── demo/                              # Çalıştırılabilir Godot 4 GDScript örnekleri ve test paketi
+│   ├── redis_client.{h,cpp}           # RedisClient (Sync + Async core client)
+│   ├── redis_pool.{h,cpp}             # RedisPool (Thread-safe connection pool)
+│   └── redis_subscriber.{h,cpp}       # RedisSubscriber (Threaded Pub/Sub listener)
+├── addons/godot_redis/                # Ready-to-drop Godot 4 addon folder
+│   ├── godot_redis.gdextension        # Cross-platform GDExtension manifest
+│   ├── plugin.cfg                     # Editor plugin metadata
+│   └── plugin.gd                      # Editor plugin script
+├── demo/                              # Runnable Godot 4 GDScript demo & integration test suite
 │   ├── scenes/main.tscn
 │   └── scripts/
-│       ├── main.gd                    # İnteraktif demo ve test çalıştırıcı
-│       ├── example_leaderboard.gd     # Sorted Sets liderlik tablosu örneği
-│       ├── example_player_cache.gd    # JSON + Binary Checkpoint + MULTI/EXEC örneği
-│       ├── example_chat_pubsub.gd     # Gerçek zamanlı Pub/Sub sohbet odası örneği
-│       └── test_suite.gd              # 12 bölümlü entegrasyon test paketi
-├── docs/                              # Detaylı dokümantasyon
-│   ├── TUTORIAL.md                    # Adım adım kapsamlı GDScript eğitim rehberi
-│   ├── API_REFERENCE.md               # Tüm sınıflar, metotlar ve sinyaller referansı
-│   └── ARCHITECTURE.md                # İç mimari, thread güvenliği ve tasarım kararları
-└── .github/workflows/build.yml        # Windows, Linux, macOS otomatik CI derleme akışı
+│       ├── main.gd                    # Interactive demo & test runner UI
+│       ├── example_leaderboard.gd     # Sorted Sets leaderboard example
+│       ├── example_player_cache.gd    # JSON + Binary Checkpoint + MULTI/EXEC example
+│       ├── example_chat_pubsub.gd     # Real-time Pub/Sub chat room example
+│       └── test_suite.gd              # 12-part end-to-end integration test suite
+├── docs/                              # Detailed documentation
+│   ├── TUTORIAL.md                    # Step-by-step GDScript tutorial (English)
+│   ├── TUTORIALTR.md                  # Step-by-step GDScript tutorial (Turkish)
+│   ├── API_REFERENCE.md               # Complete API reference for all 6 classes
+│   ├── ARCHITECTURE.md                # Internal architecture, thread & memory safety
+│   └── GODOT_STORE.md                 # Godot Asset Store summary, description & tags
+└── .github/workflows/build.yml        # Automated Windows, Linux & macOS CI + release packaging
 ```
 
 ---
 
-## Dokümantasyon
+## Documentation
 
-* **[Adım Adım GDScript Eğitim Rehberi (TUTORIAL.md)](docs/TUTORIAL.md)** — Kurulumdan üretime kadar oyun içi cache, liderlik tablosu, sohbet/PubSub, pipeline, pool ve güvenlik pratikleri.
-* **[Tam API Referansı (API_REFERENCE.md)](docs/API_REFERENCE.md)** — Tüm sınıfların, metotların, özelliklerin ve sinyallerin eksiksiz listesi.
-* **[İç Mimari ve Tasarım Rehberi (ARCHITECTURE.md)](docs/ARCHITECTURE.md)** — Thread modeli, bellek/binary güvenliği ve performans tasarımı.
+* **[Step-by-Step GDScript Tutorial (TUTORIAL.md)](docs/TUTORIAL.md)** ([Türkçe](docs/TUTORIALTR.md)) — From local setup to production: player cache, leaderboards, real-time Pub/Sub chat, async `await`, pipelines, connection pooling, distributed locks, and security best practices.
+* **[Full API Reference (API_REFERENCE.md)](docs/API_REFERENCE.md)** — Complete listing of all classes, methods, properties, enums, and signals.
+* **[Architecture & Design Guide (ARCHITECTURE.md)](docs/ARCHITECTURE.md)** — Thread safety model, binary-safe buffer design, and Windows/POSIX internals.
+* **[Godot Asset Store Listing (GODOT_STORE.md)](docs/GODOT_STORE.md)** — Ready-to-publish English summary, detailed description, and tags.
 
 ---
 
-## Lisans
+## License
 
-Bu proje **MIT Lisansı** altında sunulmaktadır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın. (`hiredis` BSD-3-Clause, `godot-cpp` MIT lisanslıdır.)
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details. (`hiredis` is BSD-3-Clause; `godot-cpp` is MIT.)
