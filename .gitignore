@@ -1,0 +1,32 @@
+# Build artifacts
+build/
+.sconsign.dblite
+*.o
+*.obj
+*.os
+*.a
+*.lib
+*.exp
+*.pdb
+*.ilk
+
+# Compiled binaries inside addons (keep directory structure)
+addons/godot_redis/bin/**/*.dll
+addons/godot_redis/bin/**/*.so
+addons/godot_redis/bin/**/*.dylib
+demo/addons/
+
+# Godot editor cache
+demo/.godot/
+.godot/
+
+# Third-party dependencies if cloned manually
+thirdparty/
+
+# IDE / OS
+.vscode/
+.idea/
+.vs/
+*.user
+.DS_Store
+Thumbs.db

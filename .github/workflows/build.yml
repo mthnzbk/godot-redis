@@ -1,0 +1,117 @@
+name: Build & Release GodotRedis GDExtension
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }} - ${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: template_debug
+            build_type: Debug
+            platform: windows
+          - os: windows-latest
+            target: template_release
+            build_type: Release
+            platform: windows
+          - os: ubuntu-latest
+            target: template_debug
+            build_type: Debug
+            platform: linux
+          - os: ubuntu-latest
+            target: template_release
+            build_type: Release
+            platform: linux
+          - os: macos-latest
+            target: template_debug
+            build_type: Debug
+            platform: macos
+          - os: macos-latest
+            target: template_release
+            build_type: Release
+            platform: macos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python (for godot-cpp binding generation)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Configure CMake (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -B build -S . `
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} `
+            -DGODOTCPP_TARGET=${{ matrix.target }} `
+            -DGODOT_REDIS_USE_FETCHCONTENT=ON
+
+      - name: Configure CMake (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          cmake -B build -S . -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DGODOTCPP_TARGET=${{ matrix.target }} \
+            -DGODOT_REDIS_USE_FETCHCONTENT=ON
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Upload GDExtension Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-redis-${{ matrix.platform }}-${{ matrix.target }}
+          path: addons/godot_redis/
+
+  release:
+    name: Package & Attach Release Assets
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_artifacts
+
+      - name: Assemble unified Godot addon zip
+        run: |
+          mkdir -p dist/addons/godot_redis
+          cp -r addons/godot_redis/* dist/addons/godot_redis/
+          for dir in release_artifacts/*; do
+            cp -rn "$dir"/* dist/addons/godot_redis/ || true
+          done
+          cp LICENSE README.md dist/
+          cd dist && zip -r "../godot-redis-${GITHUB_REF_NAME}.zip" addons LICENSE README.md
+
+      - name: Upload release zip to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: godot-redis-*.zip
+          generate_release_notes: true
