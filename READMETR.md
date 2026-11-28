@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.png" alt="GodotRedis Logo" width="160" />
+  <img src="icon.png" alt="GodotRedis Logo" width="320" />
 </p>
 
 # GodotRedis — Godot 4 İçin Native Redis GDExtension
