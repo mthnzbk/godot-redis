@@ -36,7 +36,7 @@ C++17, resmi **`godot-cpp`** bağlayıcıları ve statik olarak gömülü resmi 
   * `RedisPool` — Çok oyunculu / adanmış sunucu (dedicated server) senaryoları için thread-safe bağlantı havuzu ve paralel `execute_async()`.
   * `RedisSubscriber` — Arka plan thread üzerinde çalışan, Godot ana thread'ine güvenli sinyal (`message_received`, `pmessage_received`) yayan gerçek zamanlı Pub/Sub istemcisi.
 * **Tüm Redis Veri Yapıları:** Strings, Sayısal Sayaçlar (`INCR`/`DECR`), TTL/Expire, Hashes, Lists, Sets, Sorted Sets (Liderlik Tabloları), Pub/Sub ve herhangi bir Redis/modül komutu için genel `command([...])` metodu (Streams, Lua `EVAL`, RedisJSON, RediSearch vb.).
-* **Çapraz Platform:** Windows (`x86_64`, `arm64`), Linux (`x86_64`, `arm64`), macOS (Universal `arm64`/`x86_64`), Android (`arm64`). Windows'ta `WSAStartup` / `WSACleanup` otomatik yönetilir.
+* **Çapraz Platform:** Windows (`x86_64`), Linux (`x86_64`) ve macOS (Universal `arm64`/`x86_64`). Windows'ta `WSAStartup` / `WSACleanup` otomatik yönetilir ve statik MSVC runtime (`/MT`) ile sıfır eksik DLL hatası verir.
 * **Opsiyonel TLS/SSL:** `-DGODOT_REDIS_ENABLE_SSL=ON` ile `rediss://` (hiredis_ssl + OpenSSL) desteği.
 
 ---

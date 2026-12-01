@@ -1,5 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
 
+if(POLICY CMP0091)
+    cmake_policy(SET CMP0091 NEW)
+endif()
+
+# Use static MSVC runtime (/MT) across all subprojects (godot-cpp, hiredis, godot_redis)
+# so Windows DLLs never depend on non-redistributable VCRUNTIME140D.dll / ucrtbased.dll (Error 126).
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "MSVC runtime library" FORCE)
+endif()
+
 project(GodotRedis
     VERSION 1.0.0
     DESCRIPTION "High-performance Redis GDExtension for Godot 4 powered by C++17 and hiredis"
@@ -66,6 +76,7 @@ set(GODOT_REDIS_OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/addons/godot_redis/bin/$
 # ------------------------------------------------------------------------------
 set(GODOTCPP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GODOTCPP_DISABLE_EXCEPTIONS OFF CACHE BOOL "" FORCE)
+set(GODOTCPP_USE_STATIC_CPP ON CACHE BOOL "" FORCE)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/godot-cpp/CMakeLists.txt")
     message(STATUS "[GodotRedis] Using local thirdparty/godot-cpp")
@@ -188,8 +199,13 @@ endif()
 # Compiler warnings & optimization
 if(MSVC)
     target_compile_options(godot_redis PRIVATE /W4 /EHsc /utf-8)
-    # Use static/dynamic CRT matching godot-cpp
-    set_property(TARGET godot_redis PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+    # Static CRT (/MT) avoids Error 126 (missing VCRUNTIME140D.dll / MSVCP140D.dll / ucrtbased.dll)
+    set_property(TARGET godot_redis PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+    foreach(_hr_target IN ITEMS hiredis hiredis_static)
+        if(TARGET ${_hr_target})
+            set_property(TARGET ${_hr_target} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+        endif()
+    endforeach()
 else()
     target_compile_options(godot_redis PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()

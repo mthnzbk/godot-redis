@@ -36,7 +36,7 @@ It is built with **C++17**, official **`godot-cpp`** bindings, and the staticall
   * `RedisPool` — Thread-safe bounded connection pool for dedicated servers and multiplayer backends with parallel `execute_async()`.
   * `RedisSubscriber` — Real-time Pub/Sub client running on a dedicated background thread, emitting Godot signals (`message_received`, `pmessage_received`, `subscribed`, `disconnected`) safely on the main thread.
 * **Complete Redis Data Structure Support:** Strings, Numeric Counters (`INCR`/`DECR`), TTL/Expire, Hashes, Lists, Sets, Sorted Sets (Leaderboards), Pub/Sub, plus a generic binary-safe `command([...])` escape hatch for **any** Redis or module command (Streams, Lua `EVAL`, RedisJSON, RediSearch, etc.).
-* **Cross-Platform:** Windows (`x86_64`, `arm64`), Linux (`x86_64`, `arm64`), macOS (Universal `arm64`/`x86_64`), and Android (`arm64`). Automatically manages `WSAStartup` / `WSACleanup` on Windows.
+* **Cross-Platform:** Windows (`x86_64`), Linux (`x86_64`), and macOS (Universal `arm64`/`x86_64`). Automatically manages `WSAStartup` / `WSACleanup` and uses static MSVC runtime (`/MT`) on Windows for zero missing-DLL errors.
 * **Optional TLS/SSL:** Compile with `-DGODOT_REDIS_ENABLE_SSL=ON` for `rediss://` support via `hiredis_ssl` + OpenSSL.
 
 ---

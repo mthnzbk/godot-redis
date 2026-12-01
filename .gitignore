@@ -15,6 +15,7 @@ addons/godot_redis/bin/**/*.dll
 addons/godot_redis/bin/**/*.so
 addons/godot_redis/bin/**/*.dylib
 demo/addons/
+*.zip
 
 # Godot editor cache
 demo/.godot/

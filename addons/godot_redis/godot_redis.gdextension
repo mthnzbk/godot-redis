@@ -8,16 +8,9 @@ reloadable = true
 
 windows.debug.x86_64 = "res://addons/godot_redis/bin/windows/libgodot_redis.windows.debug.x86_64.dll"
 windows.release.x86_64 = "res://addons/godot_redis/bin/windows/libgodot_redis.windows.release.x86_64.dll"
-windows.debug.arm64 = "res://addons/godot_redis/bin/windows/libgodot_redis.windows.debug.arm64.dll"
-windows.release.arm64 = "res://addons/godot_redis/bin/windows/libgodot_redis.windows.release.arm64.dll"
 
 linux.debug.x86_64 = "res://addons/godot_redis/bin/linux/libgodot_redis.linux.debug.x86_64.so"
 linux.release.x86_64 = "res://addons/godot_redis/bin/linux/libgodot_redis.linux.release.x86_64.so"
-linux.debug.arm64 = "res://addons/godot_redis/bin/linux/libgodot_redis.linux.debug.arm64.so"
-linux.release.arm64 = "res://addons/godot_redis/bin/linux/libgodot_redis.linux.release.arm64.so"
 
 macos.debug = "res://addons/godot_redis/bin/macos/libgodot_redis.macos.debug.dylib"
 macos.release = "res://addons/godot_redis/bin/macos/libgodot_redis.macos.release.dylib"
-
-android.debug.arm64 = "res://addons/godot_redis/bin/android/libgodot_redis.android.debug.arm64.so"
-android.release.arm64 = "res://addons/godot_redis/bin/android/libgodot_redis.android.release.arm64.so"

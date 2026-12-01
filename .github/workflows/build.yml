@@ -21,7 +21,7 @@ jobs:
         include:
           - os: windows-latest
             target: template_debug
-            build_type: Debug
+            build_type: RelWithDebInfo
             platform: windows
           - os: windows-latest
             target: template_release

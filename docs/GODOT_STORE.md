@@ -78,10 +78,9 @@ if redis.connect_to_host("127.0.0.1", 6379):
 ```
 
 ### Supported Platforms
-* **Windows** (`x86_64`, `arm64`)
-* **Linux** (`x86_64`, `arm64`)
+* **Windows** (`x86_64`)
+* **Linux** (`x86_64`)
 * **macOS** (Universal `arm64` + `x86_64`)
-* **Android** (`arm64` — source build supported)
 
 ### Demo, Tests & Documentation
 Includes a runnable Godot 4 demo project featuring **Leaderboard**, **Player Cache / Binary Checkpoint / Atomic Gold Transfer**, **Real-Time Pub/Sub Chat**, a **12-part Integration Test Suite**, and full **English & Turkish** documentation (`README.md`, `docs/TUTORIAL.md`, `docs/API_REFERENCE.md`, `docs/ARCHITECTURE.md`).
