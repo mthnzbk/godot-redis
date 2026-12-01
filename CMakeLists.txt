@@ -4,10 +4,10 @@ if(POLICY CMP0091)
     cmake_policy(SET CMP0091 NEW)
 endif()
 
-# Use static MSVC runtime (/MT) across all subprojects (godot-cpp, hiredis, godot_redis)
+# Use release MSVC runtime (/MD) across all configs (matching godot-cpp in RelWithDebInfo/Release)
 # so Windows DLLs never depend on non-redistributable VCRUNTIME140D.dll / ucrtbased.dll (Error 126).
 if(MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "MSVC runtime library" FORCE)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL" CACHE STRING "MSVC runtime library" FORCE)
 endif()
 
 project(GodotRedis
@@ -199,11 +199,11 @@ endif()
 # Compiler warnings & optimization
 if(MSVC)
     target_compile_options(godot_redis PRIVATE /W4 /EHsc /utf-8)
-    # Static CRT (/MT) avoids Error 126 (missing VCRUNTIME140D.dll / MSVCP140D.dll / ucrtbased.dll)
-    set_property(TARGET godot_redis PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+    # Match godot-cpp's /MD release runtime (avoids LNK2038 and Error 126 missing *D.dll)
+    set_property(TARGET godot_redis PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
     foreach(_hr_target IN ITEMS hiredis hiredis_static)
         if(TARGET ${_hr_target})
-            set_property(TARGET ${_hr_target} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+            set_property(TARGET ${_hr_target} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
         endif()
     endforeach()
 else()
